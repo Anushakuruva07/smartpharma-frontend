@@ -449,66 +449,77 @@ function App() {
     setShowForm(true)
   }
 
-  // OCR extracted text handler
-  function handleUseExtractedDetails(text) {
+  // OCR extracted medicine details handler
+  function handleUseExtractedDetails(extractedDetails) {
     if (!canManageMedicines) {
       alert('Only Admin or Pharmacist can transfer OCR details into Medicine records.')
       return
     }
 
-    const batchMatch = text.match(
-      /(?:batch\s*(?:no|number)?|b\.?\s*no|lot\s*no)\s*[:#.-]?\s*([A-Z0-9/-]+)/i
-    )
+    const details = typeof extractedDetails === 'string'
+      ? parseMedicineDetails(extractedDetails)
+      : (extractedDetails || {})
 
-    const manufacturingMatch = text.match(
-      /(?:MFG|MFD|Manufacturing)\s*(?:Date)?\s*[:.-]?\s*(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}-\d{2}-\d{2})/i
-    )
+    function parseMedicineDetails(text) {
+      const normalizedText = String(text || '').replace(/\r/g, '\n')
+      const lines = normalizedText
+        .split('\n')
+        .map((line) => line.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
 
-    const expiryMatch = text.match(
-      /(?:EXP|Expiry|Expires)\s*(?:Date)?\s*[:.-]?\s*(\d{2}[/-]\d{2}[/-]\d{4}|\d{4}-\d{2}-\d{2})/i
-    )
-
-    function convertDate(value) {
-      if (!value) return ''
-
-      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return value
+      const findDate = (pattern) => {
+        const match = normalizedText.match(pattern)
+        if (!match) return ''
+        const value = match[1]
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+        const parts = value.split(/[/.\-]/)
+        if (parts.length !== 3) return ''
+        let [first, second, third] = parts
+        if (first.length === 4) return `${first}-${second.padStart(2, '0')}-${third.padStart(2, '0')}`
+        // Indian medicine packaging convention: DD/MM/YYYY.
+        return `${third}-${second.padStart(2, '0')}-${first.padStart(2, '0')}`
       }
 
-      const parts = value.split(/[/-]/)
-      if (parts.length !== 3) return ''
+      const batchMatch = normalizedText.match(/(?:batch\s*(?:no\.?|number)?|b\.?\s*no\.?|lot\s*(?:no\.?|number)?)\s*[:#.-]?\s*([A-Z0-9][A-Z0-9/-]{2,})/i)
+      const priceMatch = normalizedText.match(/(?:MRP|MAXIMUM\s*RETAIL\s*PRICE|PRICE)\s*[:.-]?\s*(?:RS\.?|INR|₹)?\s*([0-9]{1,7}(?:[,.][0-9]{1,2})?)/i)
+        || normalizedText.match(/(?:RS\.?|INR|₹)\s*([0-9]{1,7}(?:[,.][0-9]{1,2})?)/i)
 
-      const [day, month, year] = parts
+      const ignoredLine = /sample medicine label|batch|mfg|mfd|manufactur|exp\b|expiry|expires|mrp|maximum retail|price|rs\.?\s*\d|\binr\b|\bfor\s+ocr\b/i
+      const medicineLine = lines.find((line) =>
+        !ignoredLine.test(line) && /[A-Z]{3,}/i.test(line) && line.length <= 70
+      ) || ''
 
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+      const categoryText = normalizedText.toLowerCase()
+      const category = /\b(syrup|suspension|oral solution)\b/.test(categoryText) ? 'Syrup'
+        : /\b(capsule|cap\.)\b/.test(categoryText) ? 'Capsule'
+        : /\b(injection|injectable|ampoule|vial)\b/.test(categoryText) ? 'Injection'
+        : /\b(ointment|cream|gel)\b/.test(categoryText) ? 'Ointment'
+        : /\b(tablet|tab\.)\b/.test(categoryText) ? 'Tablet'
+        : 'Tablet'
+
+      return {
+        medicineName: medicineLine.replace(/\s{2,}/g, ' ').trim(),
+        batchNumber: batchMatch ? batchMatch[1].replace(/[^A-Z0-9/-]/gi, '') : '',
+        manufacturingDate: findDate(/(?:MFG|MFD|MANUFACTUR(?:ING)?\s*DATE)\s*[:.-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4})/i),
+        expiryDate: findDate(/(?:EXP(?:IRY|IRES)?\s*(?:DATE)?)\s*[:.-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4})/i),
+        price: priceMatch ? priceMatch[1].replace(',', '.') : '',
+        category,
+      }
     }
 
-    const lines = text
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
+    setMedicineName(details.medicineName || '')
+    setBatchNumber(details.batchNumber || '')
+    setManufacturingDate(details.manufacturingDate || '')
+    setExpiry(details.expiryDate || details.expiry || '')
+    setPrice(details.price === undefined || details.price === null ? '' : String(details.price))
+    setCategory(details.category || 'Tablet')
+    setQuantity(details.quantity ? String(details.quantity) : '')
 
-    const medicineLine = lines.find((line) =>
-      !/batch|mfg|mfd|exp|expiry|price|mrp|manufactur/i.test(line)
-    )
-
-    setMedicineName(medicineLine || '')
-    setBatchNumber(batchMatch ? batchMatch[1] : '')
-    setManufacturingDate(
-      manufacturingMatch ? convertDate(manufacturingMatch[1]) : ''
-    )
-    setExpiry(expiryMatch ? convertDate(expiryMatch[1]) : '')
-
-    setCategory('Tablet')
-    setQuantity('')
-    setPrice('')
     setEditId(null)
     setShowForm(true)
     setActivePage('Medicines')
 
-    alert(
-      'OCR details transferred. Please verify all fields before saving.'
-    )
+    alert('OCR details transferred. Please verify the medicine name, dates, batch number and price before saving. Enter quantity manually.')
   }
 
   // Supplier form
