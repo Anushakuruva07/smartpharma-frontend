@@ -121,6 +121,7 @@
   margin: 0;
   color: #84918a;
   font-size: 14px;
+  line-height: 1.6;
 }
 
 /* Input Fields */
@@ -187,6 +188,39 @@
   color: #116b49;
 }
 
+/* Forgot Password Link */
+
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -10px;
+  margin-bottom: 20px;
+}
+
+.forgot-password-link,
+.back-to-login-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #16845b;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.forgot-password-link:hover,
+.back-to-login-link:hover {
+  color: #116b49;
+  text-decoration: underline;
+}
+
+/* Back to Sign In */
+
+.back-to-login-link {
+  display: block;
+  margin: 20px auto 0;
+}
+
 /* Login Button */
 
 .login-button {
@@ -216,14 +250,29 @@
   cursor: not-allowed;
 }
 
-/* Error and Footer */
+/* Error Message */
 
 .login-error {
   margin: 0 0 15px;
   color: #c62828;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
+
+/* Success Message */
+
+.login-success {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 1px solid #c8e6d2;
+  border-radius: 8px;
+  background: #eef8f1;
+  color: #236b42;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Footer */
 
 .login-footer {
   margin-top: 30px;

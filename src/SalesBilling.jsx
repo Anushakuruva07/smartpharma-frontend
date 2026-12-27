@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react'
 import './SalesBilling.css'
 
-const MEDICINE_API_URL = 'http://localhost:8080/api/medicines'
-const SALES_API_URL = 'http://localhost:8080/api/sales'
+const MEDICINE_API_URL = '/api/medicines'
+const SALES_API_URL = '/api/sales'
 
 function SalesBilling({ getAuthHeaders, currentUser }) {
 

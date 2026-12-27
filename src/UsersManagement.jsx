@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 
 function UsersManagement({ getAuthHeaders }) {
-  const API_URL = 'http://localhost:8080/api/auth'
+  const API_URL = '/api/auth'
 
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)

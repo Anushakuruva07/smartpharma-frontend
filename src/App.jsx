@@ -1,25 +1,30 @@
 
+
 import { useEffect, useState } from 'react'
 import './App.css'
 import OCRScanner from './OCRScanner'
 import Login from './Login'
+import ResetPassword from './ResetPassword'
 import UsersManagement from './UsersManagement'
 import SalesBilling from './SalesBilling'
+import MedicineSalesAI from './MedicineSalesAI'
+import Reports from './Reports'
 
-const API_URL = 'http://localhost:8080/api/medicines'
-const SUPPLIER_API_URL = 'http://localhost:8080/api/suppliers'
-const PURCHASE_API_URL = 'http://localhost:8080/api/purchases'
-const ALERT_API_URL = 'http://localhost:8080/api/alerts'
+const API_URL = '/api/medicines'
+const SUPPLIER_API_URL = '/api/suppliers'
+const PURCHASE_API_URL = '/api/purchases'
+const ALERT_API_URL = '/api/alerts'
 const LOW_STOCK_LIMIT = 20
 
 const menuItems = [
   { name: 'Dashboard', icon: '▦' },
   { name: 'Medicines', icon: '💊' },
+  { name: 'OCR Scanner', icon: '📷' },
   { name: 'Inventory', icon: '📦' },
   { name: 'Suppliers', icon: '🚚' },
   { name: 'Purchases', icon: '🛒' },
   { name: 'Sales & Billing', icon: '🧾' },
-  { name: 'OCR Scanner', icon: '📷' },
+  { name: 'AI Medicine Sales', icon: '🤖' },
   { name: 'Reports', icon: '📊' },
   { name: 'Users', icon: '👥' },
 ]
@@ -40,7 +45,7 @@ function App() {
   const visibleMenuItems = menuItems.filter((item) => {
     if (isAdmin) return true
     if (isPharmacist) return item.name !== 'Users'
-    if (isStaff) return !['Suppliers', 'Users'].includes(item.name)
+    if (isStaff) return !['Suppliers', 'Users', 'AI Medicine Sales'].includes(item.name)
     return false
   })
 
@@ -1140,6 +1145,11 @@ function App() {
     )
   }
 
+  // Show Reset Password Page before Login
+  if (window.location.pathname === '/reset-password') {
+    return <ResetPassword />
+  }
+
   // Show Login Page before Dashboard
   if (!currentUser) {
     return <Login onLogin={setCurrentUser} />
@@ -1858,16 +1868,32 @@ function App() {
             {renderPurchaseTable(canManagePurchases, isAdmin)}
           </section>
 
-        /* SALES & BILLING */
+                /* SALES & BILLING */
         ) : activePage === 'Sales & Billing' ? (
           <SalesBilling
             getAuthHeaders={getAuthHeaders}
             currentUser={currentUser}
           />
 
+        /* REPORTS */
+        ) : activePage === 'Reports' ? (
+          <Reports
+            medicines={medicines}
+            purchases={purchases}
+            getAuthHeaders={getAuthHeaders}
+            currentUser={currentUser}
+          />
+
+        /* AI MEDICINE SALES ANALYSIS */
+        ) : activePage === 'AI Medicine Sales' &&
+          (isAdmin || isPharmacist) ? (
+          <MedicineSalesAI getAuthHeaders={getAuthHeaders} />
+
         /* OCR SCANNER */
         ) : activePage === 'OCR Scanner' ? (
-          <OCRScanner onUseExtractedDetails={handleUseExtractedDetails} />
+          <OCRScanner
+            onUseExtractedDetails={handleUseExtractedDetails}
+          />
 
         /* USERS MANAGEMENT */
         ) : activePage === 'Users' && isAdmin ? (
@@ -1879,10 +1905,13 @@ function App() {
             <div className="coming-icon">
               {menuItems.find((item) => item.name === activePage)?.icon}
             </div>
+
             <h2>{activePage}</h2>
+
             <p>
               The {activePage} module will be developed in the upcoming development stages.
             </p>
+
             <button
               className="view-button"
               onClick={() => setActivePage('Dashboard')}
